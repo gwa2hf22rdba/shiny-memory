@@ -14,28 +14,15 @@ jobs:
           sudo sysadminctl -addUser vncuser -fullName "VNC User" -password "123456" -admin
           sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser "vncuser"
 
-      - name: Install NoMachine Remote Desktop
+      - name: Install and Configure RustDesk
         run: |
-          DMG_URL=$(curl -sL "https://formulae.brew.sh/api/cask/nomachine.json" | python3 -c "import sys, json; print(json.load(sys.stdin)['url'])" 2>/dev/null || echo "")
-          if [ -z "$DMG_URL" ]; then
-            DMG_URL="https://download.nomachine.com/download/10.2/MacOSX/nomachine-personal-edition_10.2.3_1.dmg"
-          fi
-          echo "Downloading from: $DMG_URL"
-          curl -fL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" "$DMG_URL" -o nomachine.dmg
-          hdiutil attach nomachine.dmg -nobrowse
-          PKG_PATH=$(find /Volumes/NoMachine* -name "*.pkg" | head -n 1)
-          sudo installer -pkg "$PKG_PATH" -target /
-          hdiutil detach /Volumes/NoMachine* || true
-          sudo /etc/NX/nxserver --startup
-
-      - name: Start Ngrok Tunnel for NoMachine
-        run: |
-          brew install ngrok/ngrok/ngrok
-          ngrok config add-authtoken ${{ secrets.NGROK_AUTH_TOKEN }}
-          ngrok tcp 4000 --log=stdout > ngrok.log &
+          brew install --cask rustdesk
+          open -a RustDesk
           sleep 5
-          echo "================ NOMACHINE CONNECTION DETAILS ================"
-          grep -o 'url=tcp://[^ ]*' ngrok.log
-          echo "Username: vncuser | Password: 123456"
-          echo "=============================================================="
+          RUSTDESK_BIN="/Applications/RustDesk.app/Contents/MacOS/RustDesk"
+          sudo "$RUSTDESK_BIN" --password "123456"
+          echo "================ RUSTDESK CONNECTION DETAILS ================"
+          echo "RustDesk ID: $($RUSTDESK_BIN --get-id)"
+          echo "Password: 123456"
+          echo "============================================================="
           sleep 20000
