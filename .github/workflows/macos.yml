@@ -16,20 +16,16 @@ jobs:
 
       - name: Install NoMachine Remote Desktop
         run: |
-          brew tap --force homebrew/cask || true
-          CASK_FILE=$(brew --cache)/../Taps/homebrew/homebrew-cask/Casks/n/nomachine.rb
-          if [ ! -f "$CASK_FILE" ]; then
-            CASK_FILE=$(find /opt/homebrew/Library/Taps -name "nomachine.rb" 2>/dev/null | head -n 1)
+          DMG_URL=$(curl -sL "https://formulae.brew.sh/api/cask/nomachine.json" | python3 -c "import sys, json; print(json.load(sys.stdin)['url'])" 2>/dev/null || echo "")
+          if [ -z "$DMG_URL" ]; then
+            DMG_URL="https://download.nomachine.com/download/10.2/MacOSX/nomachine-personal-edition_10.2.3_1.dmg"
           fi
-          if [ -f "$CASK_FILE" ]; then
-            sed -i '' 's/sha256 .*/sha256 :no_check/' "$CASK_FILE"
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask "$CASK_FILE"
-          else
-            curl -s https://formulae.brew.sh/api/cask/nomachine.json | grep -o '"url":"[^"]*"' | head -n 1 | cut -d'"' -f4 | xargs curl -L -o nomachine.dmg
-            hdiutil attach nomachine.dmg -nobrowse
-            sudo installer -pkg /Volumes/NoMachine/NoMachine.pkg -target /
-            hdiutil detach /Volumes/NoMachine
-          fi
+          echo "Downloading from: $DMG_URL"
+          curl -fL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" "$DMG_URL" -o nomachine.dmg
+          hdiutil attach nomachine.dmg -nobrowse
+          PKG_PATH=$(find /Volumes/NoMachine* -name "*.pkg" | head -n 1)
+          sudo installer -pkg "$PKG_PATH" -target /
+          hdiutil detach /Volumes/NoMachine* || true
           sudo /etc/NX/nxserver --startup
 
       - name: Start Ngrok Tunnel for NoMachine
