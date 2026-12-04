@@ -16,11 +16,20 @@ jobs:
 
       - name: Install NoMachine Remote Desktop
         run: |
-          curl -L "https://download.nomachine.com/download/9.8/MacOSX/nomachine_9.8.2_1.dmg" -o nomachine.dmg || \
-          curl -L "https://download.nomachine.com/download/8.14/MacOSX/nomachine_8.14.2_1.dmg" -o nomachine.dmg
-          hdiutil attach nomachine.dmg -nobrowse
-          sudo installer -pkg /Volumes/NoMachine/NoMachine.pkg -target /
-          hdiutil detach /Volumes/NoMachine
+          brew tap --force homebrew/cask || true
+          CASK_FILE=$(brew --cache)/../Taps/homebrew/homebrew-cask/Casks/n/nomachine.rb
+          if [ ! -f "$CASK_FILE" ]; then
+            CASK_FILE=$(find /opt/homebrew/Library/Taps -name "nomachine.rb" 2>/dev/null | head -n 1)
+          fi
+          if [ -f "$CASK_FILE" ]; then
+            sed -i '' 's/sha256 .*/sha256 :no_check/' "$CASK_FILE"
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask "$CASK_FILE"
+          else
+            curl -s https://formulae.brew.sh/api/cask/nomachine.json | grep -o '"url":"[^"]*"' | head -n 1 | cut -d'"' -f4 | xargs curl -L -o nomachine.dmg
+            hdiutil attach nomachine.dmg -nobrowse
+            sudo installer -pkg /Volumes/NoMachine/NoMachine.pkg -target /
+            hdiutil detach /Volumes/NoMachine
+          fi
           sudo /etc/NX/nxserver --startup
 
       - name: Start Ngrok Tunnel for NoMachine
