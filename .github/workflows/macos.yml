@@ -17,9 +17,10 @@ jobs:
       - name: Install and Configure RustDesk
         run: |
           brew install --cask rustdesk
-          open -a RustDesk
-          sleep 5
           RUSTDESK_BIN="/Applications/RustDesk.app/Contents/MacOS/RustDesk"
+          sudo "$RUSTDESK_BIN" --install-service || true
+          open "/Applications/RustDesk.app" || true
+          sleep 5
           sudo "$RUSTDESK_BIN" --password "123456"
           echo "================ RUSTDESK CONNECTION DETAILS ================"
           echo "RustDesk ID: $($RUSTDESK_BIN --get-id)"
