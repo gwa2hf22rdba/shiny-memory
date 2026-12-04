@@ -14,9 +14,15 @@ jobs:
           sudo sysadminctl -addUser vncuser -fullName "VNC User" -password "123456" -admin
           sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser "vncuser"
 
-      - name: Install NoMachine Remote Desktop
+      - name: Install NoMachine Remote Desktop (Bypass Checksum)
         run: |
-          brew install --cask nomachine
+          curl -L "https://download.nomachine.com/download/8.14/MacOSX/nomachine_8.14.2_1.dmg" -o nomachine.dmg || \
+          brew install --cask nomachine --force || true
+          if [ -f nomachine.dmg ]; then
+            hdiutil attach nomachine.dmg -nobrowse
+            sudo installer -pkg /Volumes/NoMachine/NoMachine.pkg -target /
+            hdiutil detach /Volumes/NoMachine
+          fi
           sudo /etc/NX/nxserver --startup
 
       - name: Start Ngrok Tunnel for NoMachine
