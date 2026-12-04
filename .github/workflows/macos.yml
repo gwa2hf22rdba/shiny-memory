@@ -14,13 +14,15 @@ jobs:
           sudo sysadminctl -addUser vncuser -fullName "VNC User" -password "123456" -admin
           sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser "vncuser"
 
-      - name: Install and Configure RustDesk
+      - name: Install and Keep RustDesk Online
         run: |
           brew install --cask rustdesk
           RUSTDESK_BIN="/Applications/RustDesk.app/Contents/MacOS/RustDesk"
-          sudo "$RUSTDESK_BIN" --server &
-          sleep 8
-          sudo "$RUSTDESK_BIN" --password "123456" || true
+          sudo "$RUSTDESK_BIN" --install-service </dev/null >/dev/null 2>&1 &
+          sleep 5
+          sudo launchctl kickstart -k system/com.carriez.RustDesk_server || true
+          sleep 5
+          sudo "$RUSTDESK_BIN" --password "123456"
           echo "================ RUSTDESK CONNECTION DETAILS ================"
           echo "RustDesk ID: $($RUSTDESK_BIN --get-id)"
           echo "Password: 123456"
